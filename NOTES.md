@@ -729,6 +729,62 @@ Two reasons: keys are strings (`'0'`), not numbers — `key === 0` is `false`. A
 
 ---
 
+### Error Handling
+
+#### try/catch/finally execution order
+
+1. `try` runs first
+2. If `try` throws → `catch` runs → `finally` runs
+3. If `try` succeeds → `catch` is skipped → `finally` runs
+4. `finally` runs even if `catch` rethrows
+5. `return` inside `finally` overrides any return from `try` or `catch` — never do this
+
+#### Built-in error types
+
+| Error | When thrown |
+|-------|------------|
+| `TypeError` | wrong type — calling non-function, accessing property on `null` |
+| `ReferenceError` | undeclared variable, TDZ violation |
+| `RangeError` | value out of valid range — `new Array(-1)`, infinite recursion |
+| `SyntaxError` | invalid syntax — parse time, cannot be caught |
+| `URIError` | malformed URI in `decodeURI()` |
+
+#### Custom errors
+
+```js
+class ValidationError extends Error {
+  constructor(field, message) {
+    super(message)               // Error constructor — sets message + stack trace
+    this.name = 'ValidationError'  // override default 'Error' name
+    this.field = field
+  }
+}
+
+err instanceof ValidationError  // true
+err instanceof Error            // true — prototype chain
+```
+
+`super(message)` required — sets up `this`, message, and stack trace. Without it, `this` doesn't exist.
+
+#### Rethrowing
+
+```js
+catch (err) {
+  if (err instanceof ValidationError) handleIt(err)  // known — handle
+  else throw err                                      // unknown — bubble up
+}
+```
+
+#### Q&A
+
+**Why does `return` in `finally` override catch's return?**
+`finally` always runs last. If it has a `return`, that return value wins — it hijacks whatever try/catch returned. Use `finally` for cleanup only.
+
+**Why `super(message)` not `this.message = message`?**
+`super()` must run before `this` exists. The parent `Error` constructor sets up the full error object — message, stack trace, prototype chain. Setting `this.message` manually after `super()` works too but `super(message)` is the convention.
+
+---
+
 ## Section 2 — Core Concepts
 
 ---

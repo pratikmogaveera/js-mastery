@@ -378,6 +378,42 @@ outerLoop: for (...) {
 
 ---
 
+### Error Handling
+
+```js
+try { ... }
+catch (err) { ... }   // runs if try throws
+finally { ... }       // ALWAYS runs — even after rethrow or return in try/catch
+
+// built-in errors
+null.x           // TypeError
+undeclaredVar    // ReferenceError
+new Array(-1)    // RangeError
+// SyntaxError — parse-time, can't be caught
+
+// custom error
+class MyError extends Error {
+  constructor(field, message) {
+    super(message)        // must be first — sets up this + stack trace
+    this.name = 'MyError'
+    this.field = field
+  }
+}
+err instanceof MyError  // true
+err instanceof Error    // true
+
+// rethrowing — handle known, rethrow unknown
+catch (err) {
+  if (err instanceof MyError) handleIt(err)
+  else throw err
+}
+```
+
+**`finally` with return:** overrides try/catch return — never return from finally.
+**`super(message)`:** must run before `this`. Initialises message + stack trace.
+
+---
+
 ### Strings
 
 #### Key rule — strings are immutable
