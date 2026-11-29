@@ -105,7 +105,7 @@ Complete JavaScript mastery roadmap. Work through topics in order within each se
   - Short-circuit evaluation as control flow
   - _Resources: [javascript.info/for](https://javascript.info/while-for) · [javascript.info/switch](https://javascript.info/switch)_
 
-- [ ] **Error Handling**
+- [x] **Error Handling**
   - `try/catch/finally` — execution order, `finally` always runs
   - Built-in error types: `Error`, `TypeError`, `RangeError`, `ReferenceError`, `SyntaxError`, `URIError`
   - Creating custom errors — extending `Error`
