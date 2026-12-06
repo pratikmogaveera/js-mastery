@@ -35,7 +35,7 @@ user.greet.apply(admin, args) // Hey, my name is Admin!
 // L2 — toArray (borrow Array.prototype.slice via call)
 // ─────────────────────────────────────────────
 function toArray(args) {
-  return Array.prototype.slice.call(args);
+  return Array.prototype.slice.call(args)
 }
 const arrayLike = { 0: 1, 1: 2, 2: 3, length: 3 }
 const arrayLike2 = { 0: 'a', 1: 'b', length: 2 }
@@ -92,7 +92,7 @@ function applyAll(fn, argArrays) {
     result.push(fn.apply(null, arg))
   }
 
-  return result;
+  return result
 }
 
 console.log(applyAll(Math.max, [[1, 2, 3], [4, 5, 6], [7, 8, 9]]))  // [3, 6, 9]

@@ -75,8 +75,8 @@ function memoize(fn) {
     if (num in cache) return cache[num]
     else {
       const result = fn(num)
-      cache[num] = result;
-      return result;
+      cache[num] = result
+      return result
     }
   }
 }

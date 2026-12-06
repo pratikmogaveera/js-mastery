@@ -787,22 +787,6 @@ catch (err) {
 
 ## Section 2 — Core Concepts
 
----
-
-## Section 4 — Advanced Features
-
----
-
-## Section 5 — Design Patterns
-
----
-
-## Section 6 — Performance & Internals
-
----
-
-## Section 2 — Core Concepts (notes)
-
 ## Closures
 
 ### Concept

@@ -516,7 +516,9 @@ d[0].groups.month  // '01'
 
 ---
 
-## Section 2 — Core Concepts---
+## Section 2 — Core Concepts
+
+---
 
 ## Section 3 — Async JavaScript
 
