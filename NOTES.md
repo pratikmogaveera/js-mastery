@@ -1437,3 +1437,89 @@ Prototype methods (`speak()`) are available on instances. Static methods (`Anima
 
 **Why use private fields over a naming convention like `_sound`?**
 `_sound` is just a convention — anyone can still access `obj._sound`. `#sound` is enforced by the language itself — accessing it outside the class throws a SyntaxError at parse time.
+
+## Higher-Order Functions
+
+### Concept
+
+A higher-order function is a function that **takes a function as an argument**, **returns a function**, or both.
+
+This treats functions as data — you can pass them around, store them, and compose them like any other value. The callback is the variable part; the looping or sequencing logic is fixed.
+
+**Two forms:**
+- **Accepts a function:** `map`, `filter`, `reduce`, `groupBy` — the caller decides what to do with each element
+- **Returns a function:** `compose`, `pipe`, `memoize`, `once` — the caller gets a new specialised function
+
+HOCs in React are HOFs — they accept a component (a function), and return a new enhanced component (a function).
+
+### Patterns
+
+```js
+// transform (map) — apply fn to every element
+function transformMap(arr, fn) {
+    const result = []
+    for (let item of arr) result.push(fn(item))
+    return result
+}
+
+// transformFilter — keep elements where predicate returns true
+function transformFilter(arr, fn) {
+    const result = []
+    for (let item of arr) if (fn(item)) result.push(item)  // push item, not fn(item)
+    return result
+}
+
+// transformReduce — collapse to single value
+// accumulator-first convention: fn(acc, currentItem)
+function transformReduce(arr, fn, acc) {
+    let result = acc
+    for (let item of arr) result = fn(result, item)
+    return result
+}
+
+// compose — chain functions right to left
+// toReversed() creates a copy — avoids mutating funcs across calls
+function compose(...funcs) {
+    return function(val) {
+        for (let func of funcs.toReversed()) val = func(val)
+        return val
+    }
+}
+
+// groupBy — group elements by the value fn returns for each item
+function groupBy(arr, fn) {
+    const result = {}
+    for (let item of arr) {
+        const key = fn(item)
+        if (Object.hasOwn(result, key)) result[key].push(item)
+        else result[key] = [item]
+    }
+    return result
+}
+```
+
+### Gotchas
+
+**`transformFilter` pushes `item`, not `fn(item)`:** the predicate tests the element, it doesn't transform it. Pushing `fn(item)` would push `true`/`false` instead of the actual element.
+
+**`transformReduce` accumulator order:** convention is `fn(accumulator, currentItem)` — accumulator first. Reversing it (`fn(item, acc)`) works for commutative operations (addition) but silently breaks for non-commutative ones (subtraction, string concat).
+
+**`compose` with `.reverse()` mutation:** `.reverse()` mutates the array in place. Calling the composed function a second time would re-reverse the already-reversed array, running functions in the wrong order. Use `.toReversed()` (ES2023, returns a copy) or `[...funcs].reverse()`.
+
+**`groupBy` elements are shared references:** `groupBy` creates a new object with new arrays, but the elements inside are the same references as in the original array. Mutating an element's property through the result mutates the original too.
+
+**`compose` vs `pipe`:**
+- `pipe(f, g, h)(x)` → `f` runs first: `h(g(f(x)))`... wait no: `f(x)` → `g(result)` → `h(result)` — left to right
+- `compose(f, g, h)(x)` → `h` runs first: `f(g(h(x)))` — right to left
+- `compose` matches mathematical notation: `f ∘ g ∘ h` means apply `h` first
+
+### Q&A
+
+**What makes `map`, `filter`, `reduce` higher-order functions if they don't return a function?**
+HOF means takes OR returns a function — not both required. `map`/`filter`/`reduce` accept a callback, which is a function. That alone qualifies them.
+
+**Why does mutating `result[25]` in a `groupBy` result not affect the original array?**
+`result[25]` is a new array — pushing to it doesn't add to the original. But the objects inside are shared by reference. Mutating a property on `result[25][0]` WOULD affect the original because both point to the same object in memory.
+
+**When would you use `compose` over `pipe`?**
+Personal preference mostly. `pipe` reads left-to-right like a sentence — easier to reason about for most people. `compose` matches mathematical convention. In practice, `pipe` is more common in JS codebases.

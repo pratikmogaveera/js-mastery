@@ -171,10 +171,13 @@ Complete JavaScript mastery roadmap. Work through topics in order within each se
   - [x] L2 — static factory method
   - [x] L3 — private fields
 
-- [ ] **Higher-Order Functions** 🎯
+- [x] **Higher-Order Functions** 🎯
   - Functions as values, compose, pipe, custom `map`/`filter`/`reduce`
   - _Interview: implement compose/pipe, flatten array using reduce_
   - _Resources: [javascript.info/array-methods](https://javascript.info/array-methods) · [javascript.info/function-object](https://javascript.info/function-object)_
+  - [x] L1 — transform, transformFilter, transformReduce
+  - [x] L2 — compose
+  - [x] L3 — groupBy
 
 - [ ] **Iterators & the Iteration Protocol**
   - `Symbol.iterator`, custom iterables, `for...of` under the hood
@@ -355,6 +358,6 @@ Complete JavaScript mastery roadmap. Work through topics in order within each se
 - [x] `deepClone` — done alongside Objects in `concepts/07-polyfills/02-object-utils.js`
 - [x] `deepEqual` — done alongside Objects in `concepts/07-polyfills/02-object-utils.js`
 - [ ] `EventEmitter` (`on`, `off`, `emit`, `once`)
-- [ ] `groupBy`
+- [x] `groupBy` — done alongside Higher-Order Functions in `concepts/02-core/09-higher-order-functions.js`
 - [ ] `chunk` (split array into chunks of size n)
 - [ ] `flatten` (deep flatten without `Array.flat`)

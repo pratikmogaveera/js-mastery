@@ -206,7 +206,9 @@ Enforce this when reviewing any concept file. Flag deviations before approving.
 | `PLAN.md` | Agent | As tasks are checked off |
 | `NOTES.md` | Agent | After topic fully complete |
 | `CHEATSHEET.md` | Agent | After topic fully complete |
-| `concepts/**` | User | During tasks — every line typed by hand |
+| `concepts/**` (structure) | Agent | Separator blocks, section titles, `console.log('label -----')` lines — added after each section is reviewed and approved, not upfront as placeholders |
+| `concepts/**` (implementation) | User | Every line of logic typed by hand |
+| `concepts/**` (output comments) | User | Inline `// expected` comments on test calls |
 | `README.md` | — | Do not modify |
 
 ---

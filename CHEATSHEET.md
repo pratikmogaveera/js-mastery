@@ -777,3 +777,60 @@ d.bark()    // own method
 **super:** `super()` in constructor = parent constructor. `super.method()` = parent method.
 **static:** on class, not instances.
 **#field:** enforced private — SyntaxError if accessed outside class.
+
+## Higher-Order Functions
+
+```js
+// transform (map) — fn applied to every element
+function transformMap(arr, fn) {
+    const result = []
+    for (let item of arr) result.push(fn(item))
+    return result
+}
+
+// transformFilter — push item (not fn(item)) when predicate is true
+function transformFilter(arr, fn) {
+    const result = []
+    for (let item of arr) if (fn(item)) result.push(item)
+    return result
+}
+
+// transformReduce — accumulator first: fn(acc, currentItem)
+function transformReduce(arr, fn, acc) {
+    let result = acc
+    for (let item of arr) result = fn(result, item)
+    return result
+}
+
+// compose — right to left | toReversed() avoids mutation across calls
+function compose(...funcs) {
+    return (val) => {
+        for (let func of funcs.toReversed()) val = func(val)
+        return val
+    }
+}
+compose(square, double, addOne)(3)  // addOne → double → square
+
+// pipe — left to right (reverse of compose)
+// pipe(addOne, double, square)(3)  // addOne → double → square
+
+// groupBy — group by return value of fn
+function groupBy(arr, fn) {
+    const result = {}
+    for (let item of arr) {
+        const key = fn(item)
+        if (Object.hasOwn(result, key)) result[key].push(item)
+        else result[key] = [item]
+    }
+    return result
+}
+groupBy([1,2,3,4,5], x => x % 2 === 0 ? 'even' : 'odd')
+// { odd: [1,3,5], even: [2,4] }
+```
+
+**HOF = takes a function OR returns a function (or both)**
+**compose vs pipe:** compose right-to-left, pipe left-to-right
+**filter pushes `item`**, not `fn(item)` — predicate tests, doesn't transform
+**reduce convention:** accumulator first — `fn(acc, curr)`
+**compose mutation gotcha:** use `.toReversed()` not `.reverse()` — avoids reversing the array again on second call
+**groupBy shared refs:** new arrays, but elements are same object references as original
