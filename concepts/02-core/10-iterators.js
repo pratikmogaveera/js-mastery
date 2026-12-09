@@ -76,3 +76,34 @@ console.log(countdownIterator.next()) // { value: undefined, done: true }
 
 console.log('countdown — for...of -----')
 for (const num of countdown) console.log(num) // prints nothing because the above console logs have alrady itterated to the end
+
+
+// ─────────────────────────────────────────────
+// InfiniteCounter — class-based infinite iterator
+// methods on prototype (class syntax), state on instance (constructor)
+// done: false forever — consume safely via destructuring or Array.from
+// ─────────────────────────────────────────────
+class InfiniteCounter {
+  constructor(start = 1, step = 1) {
+    this.current = start
+    this.step = step
+  }
+
+  [Symbol.iterator]() {
+    return this
+  }
+
+  next() {
+    const result = { value: this.current, done: false }
+    this.current += this.step
+
+    return result
+  }
+}
+
+const counter = new InfiniteCounter(0, 2)
+const [a, b, c, d] = counter
+console.log(a, b, c, d) // 0 2 4 6
+
+const counter2 = new InfiniteCounter(0, 3)
+console.log(Array.from({ length: 4 }, () => counter2.next().value)) // [ 0, 3, 6, 9 ]
