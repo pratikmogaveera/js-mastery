@@ -182,6 +182,9 @@ Complete JavaScript mastery roadmap. Work through topics in order within each se
 - [x] **Iterators & the Iteration Protocol**
   - `Symbol.iterator`, custom iterables, `for...of` under the hood
   - _Resources: [javascript.info/iterable](https://javascript.info/iterable) · [MDN — Iteration protocols](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Iteration_protocols)_
+  - [x] L1 — range (factory pattern, fresh iterator per call)
+  - [x] L2 — countdown (self-referential, one-shot)
+  - [x] L3 — InfiniteCounter class
 
 - [ ] **Generators**
   - `function*`, `yield`, lazy sequences, infinite iterators
