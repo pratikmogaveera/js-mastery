@@ -1523,3 +1523,106 @@ HOF means takes OR returns a function — not both required. `map`/`filter`/`red
 
 **When would you use `compose` over `pipe`?**
 Personal preference mostly. `pipe` reads left-to-right like a sentence — easier to reason about for most people. `compose` matches mathematical convention. In practice, `pipe` is more common in JS codebases.
+
+## Iterators & the Iteration Protocol
+
+### Concept
+
+`for...of` doesn't loop directly — it calls `[Symbol.iterator]()` on the target to get an **iterator**, then repeatedly calls `.next()` on it until `done: true`.
+
+**Two distinct things:**
+- **Iterable** — any object with a `[Symbol.iterator]()` method. Arrays, strings, Maps, Sets are built-in iterables. Plain objects are not.
+- **Iterator** — the object returned by `[Symbol.iterator]()`. Must have a `.next()` method that returns `{ value, done }`.
+
+The same protocol powers `for...of`, destructuring, spread (`[...iter]`), and `Array.from` — they all call `[Symbol.iterator]()` and consume `.next()`.
+
+### Patterns
+
+```js
+// manual protocol — what for...of does under the hood
+const arr = ['a', 'b', 'c']
+const iter = arr[Symbol.iterator]()
+iter.next()  // { value: 'a', done: false }
+iter.next()  // { value: 'b', done: false }
+iter.next()  // { value: 'c', done: false }
+iter.next()  // { value: undefined, done: true }
+
+// factory pattern — [Symbol.iterator]() returns a new iterator each call
+// current lives in closure — independent per call, reusable
+const range = {
+  start: 1,
+  end: 3,
+  [Symbol.iterator]() {
+    let current = this.start
+    const end = this.end
+    return {
+      next() {
+        const done = current > end
+        const result = { value: done ? undefined : current, done }
+        current++
+        return result
+      }
+    }
+  }
+}
+for (const n of range) console.log(n)  // 1, 2, 3 — reusable, each for...of gets fresh state
+[...range]   // [1, 2, 3]
+[...range]   // [1, 2, 3] — same result, fresh iterator each time
+
+// self-referential pattern — object is its own iterator
+// current lives on the object — shared state, one-shot
+const countdown = {
+  current: 3,
+  [Symbol.iterator]() { return this },
+  next() {
+    const done = this.current < 0
+    const result = { value: done ? undefined : this.current, done }
+    this.current--
+    return result
+  }
+}
+for (const n of countdown) console.log(n)  // 3, 2, 1, 0
+for (const n of countdown) console.log(n)  // prints nothing — state exhausted
+
+// class-based infinite iterator
+class InfiniteCounter {
+  constructor(start = 1, step = 1) {
+    this.current = start
+    this.step = step
+  }
+  [Symbol.iterator]() { return this }
+  next() {
+    const result = { value: this.current, done: false }
+    this.current += this.step
+    return result
+  }
+}
+const [a, b, c] = new InfiniteCounter(0, 2)  // 0, 2, 4
+```
+
+### Gotchas
+
+**Plain objects are not iterable:** `for...of {}` throws `TypeError: obj is not iterable` — no `[Symbol.iterator]` method.
+
+**`this` inside the iterator's `next()`:** if the iterator is a separate object (factory pattern) and `next` uses `this`, the call site matters. `for...of` calls `next()` as a plain function — default binding applies. Use an arrow function to inherit `this` from the enclosing `[Symbol.iterator]()` call, where `this` is the original object.
+
+**Factory vs self-referential:**
+| | Factory | Self-referential |
+|---|---|---|
+| `current` lives | in closure | on object |
+| Reusable? | ✅ fresh state each `for...of` | ❌ one-shot |
+| Use case | most iterables | stream-like, consumed once |
+
+**Infinite iterators:** never return `done: true`. Never use `for...of` directly on them — destructuring or `Array.from({ length: n }, ...)` to consume safely.
+
+### Q&A
+
+**Why do two `[...range]` calls produce the same result?**
+Each spread calls `range[Symbol.iterator]()` fresh — a new closure, a new `current` starting from `this.start`. State is not shared between calls.
+
+**Why doesn't `for...of` work on plain objects?**
+Plain objects have no `[Symbol.iterator]` method. The protocol requires it. Use `Object.values(obj)` or `Object.entries(obj)` with `for...of` instead.
+
+**What's the difference between an iterable and an iterator?**
+An iterable has `[Symbol.iterator]()` — it produces iterators. An iterator has `.next()` — it does the actual work. An object can be both (self-referential pattern: `[Symbol.iterator]() { return this }`).
+

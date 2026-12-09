@@ -834,3 +834,64 @@ groupBy([1,2,3,4,5], x => x % 2 === 0 ? 'even' : 'odd')
 **reduce convention:** accumulator first — `fn(acc, curr)`
 **compose mutation gotcha:** use `.toReversed()` not `.reverse()` — avoids reversing the array again on second call
 **groupBy shared refs:** new arrays, but elements are same object references as original
+
+## Iterators & the Iteration Protocol
+
+```js
+// manually calling what for...of does
+const iter = arr[Symbol.iterator]()
+iter.next()  // { value: 'a', done: false }
+iter.next()  // { value: undefined, done: true }
+
+// factory pattern — fresh iterator per call, reusable
+const range = {
+  start: 1, end: 3,
+  [Symbol.iterator]() {
+    let current = this.start
+    const end = this.end
+    return {
+      next() {
+        const done = current > end
+        const result = { value: done ? undefined : current, done }
+        current++
+        return result
+      }
+    }
+  }
+}
+[...range]  // [1, 2, 3]
+[...range]  // [1, 2, 3] — reusable, fresh closure each call
+
+// self-referential — object is its own iterator, one-shot
+const countdown = {
+  current: 3,
+  [Symbol.iterator]() { return this },
+  next() {
+    const done = this.current < 0
+    const result = { value: done ? undefined : this.current, done }
+    this.current--
+    return result
+  }
+}
+
+// class-based infinite iterator — done: false forever
+class InfiniteCounter {
+  constructor(start = 1, step = 1) { this.current = start; this.step = step }
+  [Symbol.iterator]() { return this }
+  next() {
+    const result = { value: this.current, done: false }
+    this.current += this.step
+    return result
+  }
+}
+const [a, b, c] = new InfiniteCounter(0, 2)  // 0, 2, 4
+Array.from({ length: 3 }, () => counter.next().value)  // consume n values
+```
+
+**Iterable** = has `[Symbol.iterator]()` | **Iterator** = has `.next()` returning `{ value, done }`
+**Same protocol:** `for...of`, destructuring, spread, `Array.from` all use it
+**Plain objects:** not iterable — no `[Symbol.iterator]`. Use `Object.values(obj)` with `for...of`
+**`this` in `next()`:** `for...of` calls `next()` as plain fn — use arrow to inherit `this` from `[Symbol.iterator]()` call
+**Factory vs self-referential:** factory = reusable (closure), self-referential = one-shot (state on object)
+**Infinite iterators:** never use `for...of` directly — destructure or `Array.from({ length: n })`
+

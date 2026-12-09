@@ -179,7 +179,7 @@ Complete JavaScript mastery roadmap. Work through topics in order within each se
   - [x] L2 — compose
   - [x] L3 — groupBy
 
-- [ ] **Iterators & the Iteration Protocol**
+- [x] **Iterators & the Iteration Protocol**
   - `Symbol.iterator`, custom iterables, `for...of` under the hood
   - _Resources: [javascript.info/iterable](https://javascript.info/iterable) · [MDN — Iteration protocols](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Iteration_protocols)_
 
