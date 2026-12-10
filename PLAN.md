@@ -186,9 +186,12 @@ Complete JavaScript mastery roadmap. Work through topics in order within each se
   - [x] L2 — countdown (self-referential, one-shot)
   - [x] L3 — InfiniteCounter class
 
-- [ ] **Generators**
+- [x] **Generators**
   - `function*`, `yield`, lazy sequences, infinite iterators
   - _Resources: [javascript.info/generators](https://javascript.info/generators) · [MDN — Generator](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Generator)_
+  - [x] L1 — range(start, end)
+  - [x] L2 — fibonacci() + take(gen, n)
+  - [x] L3 — zip(...iterables)
 
 ---
 

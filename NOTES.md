@@ -1626,3 +1626,107 @@ Plain objects have no `[Symbol.iterator]` method. The protocol requires it. Use 
 **What's the difference between an iterable and an iterator?**
 An iterable has `[Symbol.iterator]()` — it produces iterators. An iterator has `.next()` — it does the actual work. An object can be both (self-referential pattern: `[Symbol.iterator]() { return this }`).
 
+---
+
+## Section 2 — Core Concepts (continued)
+
+---
+
+### Generators
+
+#### Concept
+
+A generator function (`function*`) does not execute when called. It returns a **generator object** — a controller that implements both the iterator and iterable protocols. Execution only starts when you call `.next()` on it.
+
+Each `.next()` call runs the function body until it hits a `yield`, pauses there, and returns `{ value: <yielded value>, done: false }`. Local state (variables) is frozen between calls — the execution context stays alive. When the function body ends (or hits `return`), the next `.next()` returns `{ value: undefined, done: true }`.
+
+**Mental model:** a generator is a pauseable function. `yield` is a checkpoint — pause here, hand this value out, wait for the next `.next()` before continuing.
+
+**Two-way communication:** `.next(value)` can pass a value back *into* the generator. That value becomes the result of the `yield` expression the generator is currently paused at. The first `.next()` call's argument is always ignored — there's no yield waiting to receive it yet.
+
+```js
+function* gen() {
+  const x = yield 1   // x gets whatever next .next(value) sends in
+  const y = yield 2
+}
+const g = gen()
+g.next()      // runs to yield 1, returns { value: 1, done: false }
+g.next(10)    // resumes, x = 10, runs to yield 2, returns { value: 2, done: false }
+g.next(20)    // resumes, y = 20, function ends, returns { value: undefined, done: true }
+```
+
+**Infinite generators:** use `while (true)` with `yield` inside — never set `done: true`. Consume with `take()`, destructuring, or `Array.from({ length: n })`.
+
+#### Patterns
+
+**Finite sequence:**
+```js
+function* range(start, end) {
+  let current = start
+  while (current <= end) {
+    yield current
+    current++
+  }
+}
+```
+
+**Infinite sequence with simultaneous destructuring update:**
+```js
+function* fibonacci() {
+  let [prev, curr] = [0, 1]
+  while (true) {
+    yield prev;
+    [prev, curr] = [curr, curr + prev]  // leading ; guards against ASI treating [ as property access
+  }
+}
+```
+
+**Consuming n values from a generator:**
+```js
+function take(gen, count) {
+  return Array.from({ length: count }, () => gen.next().value)
+}
+```
+
+**zip — works with any iterable via iterator protocol:**
+```js
+function* zip(...args) {
+  const iterators = args.map(arr => arr[Symbol.iterator]())
+  while (true) {
+    const result = []
+    iterators.forEach(iter => {
+      const response = iter.next()
+      if (!response.done) result.push(response.value)
+    })
+    if (result.length !== args.length) break
+    yield result
+  }
+}
+```
+
+#### Gotchas
+
+**ASI trap with destructuring after yield:**
+```js
+yield prev
+[prev, curr] = [curr, prev + curr]  // ❌ JS reads: yield prev[prev, curr] = ...
+```
+Fix: add `;` at the end of `yield prev` or as a leading `;` on the `[` line.
+
+**`.next(value)` on the first call is always ignored** — the generator hasn't started yet, there's no `yield` expression waiting to receive it.
+
+**Generators are one-shot by default** — once exhausted, all further `.next()` calls return `{ value: undefined, done: true }`. Create a new generator object to restart.
+
+**`for...of` on infinite generators will hang** — always consume with a limit (`take`, destructuring with fixed length, `break` inside the loop).
+
+#### Q&A
+
+**Why does calling a generator function not run it?**
+Calling `gen()` only allocates the generator object and sets up the execution context. Nothing in the function body runs until the first `.next()`. This is what enables lazy evaluation — you create the sequence without paying any computation cost upfront.
+
+**What's the difference between `yield value` and `return value` in a generator?**
+`yield` pauses with `done: false` and can be resumed. `return` ends the generator with `done: true`. After `return`, the generator is exhausted.
+
+**Why does the first `.next()` ignore its argument?**
+The argument to `.next(value)` fills the result of the `yield` expression the generator is paused at. On the first call, the generator hasn't started — there's no `yield` expression waiting. The value has nowhere to go.
+

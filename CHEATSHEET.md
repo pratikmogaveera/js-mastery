@@ -895,3 +895,57 @@ Array.from({ length: 3 }, () => counter.next().value)  // consume n values
 **Factory vs self-referential:** factory = reusable (closure), self-referential = one-shot (state on object)
 **Infinite iterators:** never use `for...of` directly — destructure or `Array.from({ length: n })`
 
+
+### Generators
+
+```js
+// define
+function* gen() { yield 1; yield 2 }
+
+// drive manually
+const g = gen()
+g.next()        // { value: 1, done: false }
+g.next()        // { value: 2, done: false }
+g.next()        // { value: undefined, done: true }
+
+// or just use for...of
+for (const v of gen()) console.log(v)  // 1, 2
+```
+
+**Send values in with `.next(value)`:**
+```js
+function* gen() {
+  const x = yield 1   // x = whatever next .next() sends
+}
+const g = gen()
+g.next()       // runs to yield 1
+g.next(42)     // x = 42, function ends
+```
+
+**Infinite sequence pattern:**
+```js
+function* fibonacci() {
+  let [prev, curr] = [0, 1]
+  while (true) {
+    yield prev;
+    [prev, curr] = [curr, curr + prev]  // ; before [ guards against ASI
+  }
+}
+```
+
+**Consume n values:**
+```js
+function take(gen, count) {
+  return Array.from({ length: count }, () => gen.next().value)
+}
+take(fibonacci(), 8)  // [0, 1, 1, 2, 3, 5, 8, 13]
+```
+
+**Rules:**
+- Calling `gen()` does NOT run the function — returns a generator object
+- `yield` = pause + hand value out | `return` = end generator (`done: true`)
+- First `.next()` argument is ignored — no yield waiting to receive it
+- Generator is one-shot — exhausted generators stay exhausted
+- Never `for...of` an infinite generator without a `break` — it will hang
+- ASI trap: line starting with `[` after `yield` → add `;` to terminate the yield line
+
