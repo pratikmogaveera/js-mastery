@@ -199,7 +199,7 @@ Complete JavaScript mastery roadmap. Work through topics in order within each se
 
 > The most misunderstood part of JS. Master the event loop and async patterns cold.
 
-- [ ] **Callbacks**
+- [x] **Callbacks**
   - Async patterns, error-first callbacks, callback hell
   - _Resources: [javascript.info/callbacks](https://javascript.info/callbacks)_
 

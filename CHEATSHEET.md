@@ -524,6 +524,66 @@ d[0].groups.month  // '01'
 
 ---
 
+### Callbacks
+
+```js
+// error-first convention — err always first
+function fetchUser(id, callback) {
+  setTimeout(() =>
+    id > 0
+      ? callback(null, { id, name: `User_${id}` })
+      : callback(new Error('Invalid Id'))
+    , 300)
+}
+
+// caller — always check err first, early return
+fetchUser(1, (err, user) => {
+  if (err) { console.log(err.message); return }
+  console.log(user)
+})
+
+// callback hell — nested pyramid, each step inside the previous callback
+fetchUser(1, (err, user) => {
+  if (err) { ... return }
+  fetchUserPosts(user.id, (err, posts) => {  // user accessible via closure
+    if (err) { ... return }
+    console.log(user, posts)
+  })
+})
+
+// escape: named functions — flat structure, loses closure chain
+function onUser(err, user) {
+  if (err) { ... return }
+  fetchUserPosts(user.id, onPost)  // pass directly, no wrapper
+}
+function onPost(err, posts) {
+  // no access to user — defined outside onUser
+}
+fetchUser(1, onUser)
+
+// escape: named function + closure wrapper — flat + closure access
+function onUser(err, user) {
+  if (err) { ... return }
+  function onPost(err, posts) {    // inside onUser — closes over user
+    if (err) { ... return }
+    console.log(user, posts)       // user accessible
+  }
+  fetchUserPosts(user.id, onPost)
+}
+fetchUser(1, onUser)
+```
+
+**When to use:** legacy APIs (Node.js fs, older libraries), understanding async foundations before Promises.
+
+**Gotchas:**
+- Callbacks can be called 0, 1, or many times — no contract. Promises enforce single settlement.
+- Zalgo — don't mix sync and async code paths. Always be one or the other.
+- Error handling must be repeated at every level of nesting.
+
+**Rule:** check `err` first, return early if truthy, never use `result` when `err` is set.
+
+---
+
 ## Section 4 — Advanced Features
 
 ---

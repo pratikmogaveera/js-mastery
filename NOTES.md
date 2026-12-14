@@ -1730,3 +1730,124 @@ Calling `gen()` only allocates the generator object and sets up the execution co
 **Why does the first `.next()` ignore its argument?**
 The argument to `.next(value)` fills the result of the `yield` expression the generator is paused at. On the first call, the generator hasn't started — there's no `yield` expression waiting. The value has nowhere to go.
 
+---
+
+## Section 3 — Async JavaScript
+
+### Callbacks
+
+#### Concept
+
+JS is single-threaded — only one thing executes at a time. When you need work that takes time (network request, file read, timer), you can't block the thread and wait — everything else would freeze.
+
+The solution: hand JS a function and say "when you're done, call this." That's a callback.
+
+JS doesn't do the async work itself. The **runtime environment** does — the browser has Web APIs (timers, fetch, DOM events), Node.js has libuv (file I/O, network). JS registers the work and passes the callback. The environment does the actual operation. When complete, the callback is queued for JS to execute.
+
+**JS never truly runs in the background** — it's always single-threaded. It delegates the waiting to the environment.
+
+#### Error-first convention
+
+Node.js standardised: callback always receives `(err, result)` as first two arguments.
+
+```js
+fetchUser(1, (err, user) => {
+  if (err) { console.log(err.message); return }  // check err first, early return
+  console.log(user)
+})
+```
+
+Rule: always check `err` first. If truthy, something went wrong — don't use result.
+
+#### Callback hell
+
+Dependent async operations require nesting — each step inside the previous callback:
+
+```js
+fetchUser(1, (err, user) => {
+  if (err) { ... return }
+  fetchUserPosts(user.id, (err, posts) => {  // user accessible via closure
+    if (err) { ... return }
+    console.log(user, posts)
+  })
+})
+```
+
+Problems: each level adds an indent, error handling is repeated at every level, deeply nested code is hard to read and maintain.
+
+#### Escape pattern — named functions
+
+Break each step into a named function. Flat structure, but breaks the closure chain — the inner named function has no access to outer variables:
+
+```js
+function onUser(err, user) {
+  if (err) { ... return }
+  fetchUserPosts(user.id, onPost)  // pass onPost directly — no wrapper needed
+}
+
+function onPost(err, posts) {
+  if (err) { ... return }
+  console.log(posts)  // can't access user — defined outside onUser's scope
+}
+
+fetchUser(1, onUser)
+```
+
+#### Escape pattern — named function + closure wrapper
+
+Define the inner named function inside the outer one. It closes over the outer's variables:
+
+```js
+function onUser(err, user) {
+  if (err) { ... return }
+
+  function onPost(err, posts) {    // defined inside onUser — closes over user
+    if (err) { ... return }
+    console.log(user, posts)       // user accessible via closure
+  }
+
+  fetchUserPosts(user.id, onPost)
+}
+
+fetchUser(1, onUser)
+```
+
+#### Gotchas
+
+**Callbacks can be called multiple times** — nothing in the pattern prevents a function from calling your callback 0, 1, or many times. The interview question showed this directly:
+
+```js
+function getData(cb) {
+  cb(null, 'first')
+  cb(null, 'second')   // nothing stops this — both run
+}
+```
+
+Promises solve this — a Promise can only settle once.
+
+**Zalgo — sync vs async inconsistency:** a callback-based function that calls the callback synchronously in some code paths and asynchronously in others causes unpredictable execution order. Always be consistently one or the other. The fix: always use `setTimeout` (even with delay 0) on the sync path to defer it.
+
+```js
+// WRONG — Zalgo
+function maybeAsync(val, cb) {
+  if (cache[val]) cb(null, cache[val])  // sync
+  else fetchFromDB(val, cb)             // async
+}
+
+// RIGHT — always async
+function maybeAsync(val, cb) {
+  if (cache[val]) setTimeout(() => cb(null, cache[val]), 0)  // deferred
+  else fetchFromDB(val, cb)
+}
+```
+
+#### Q&A
+
+**Who actually does the async work if JS is single-threaded?**
+The runtime environment — browser Web APIs or Node.js libuv. JS registers the callback and moves on. The environment performs the operation (timer, I/O, network). When done, the callback is placed in the task queue for JS to pick up.
+
+**Why do all section labels print before any results when running the file?**
+All `console.log('label -----')` lines are synchronous — they run immediately. All `setTimeout` callbacks are async — they run after the synchronous code finishes, once their timers fire. This is the event loop in action (covered in its own topic).
+
+**What's the difference between callbacks and Promises for the "called multiple times" problem?**
+Callbacks have no enforcement mechanism — whoever calls your callback controls how many times it runs. Promises have it built in — calling `resolve` or `reject` after the first time is silently ignored. The language enforces single settlement.
