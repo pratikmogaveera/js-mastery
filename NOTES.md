@@ -1851,3 +1851,122 @@ All `console.log('label -----')` lines are synchronous — they run immediately.
 
 **What's the difference between callbacks and Promises for the "called multiple times" problem?**
 Callbacks have no enforcement mechanism — whoever calls your callback controls how many times it runs. Promises have it built in — calling `resolve` or `reject` after the first time is silently ignored. The language enforces single settlement.
+
+### Promises
+
+#### Concept
+
+A Promise is a placeholder for a value that isn't available yet — it represents the eventual result of an async operation. Once created, it's in one of three states:
+
+- **Pending** — work in progress, no value yet
+- **Fulfilled** — completed successfully, has a value
+- **Rejected** — failed, has an error
+
+Once a Promise settles (fulfills or rejects), it stays that way. Any further `resolve`/`reject` calls are silently ignored — this is what solves the "called multiple times" problem that callbacks had.
+
+**Primary problem solved:** callback hell — deeply nested async chains with repeated error handling at every level. Promises replace that with flat `.then` chaining and a single `.catch` that covers errors from any step.
+
+#### Creation
+
+```js
+const p = new Promise((resolve, reject) => {
+  // executor runs synchronously
+  setTimeout(() => resolve('done'), 300)   // fulfil with value
+  // reject(new Error('failed'))           // reject with Error
+})
+
+Promise.resolve(42)              // already fulfilled
+Promise.reject(new Error('x'))   // already rejected
+```
+
+#### Consumption
+
+```js
+p
+  .then(value => { ... })    // runs on fulfil — receives resolved value
+  .catch(err => { ... })     // runs on reject — receives Error
+  .finally(() => { ... })    // always runs — no arguments, cleanup only
+```
+
+#### Chaining
+
+`.then` returns a new Promise. What the next `.then` receives depends on what you return:
+
+```js
+Promise.resolve(1)
+  .then(val => val + 1)              // plain value → wrapped in resolved Promise, next receives 2
+  .then(val => fetchMore(val))       // return a Promise → chain waits for it to settle
+  .then(val => console.log(val))     // receives fetchMore's resolved value
+```
+
+**Missing `return` is the most common bug:**
+```js
+.then(user => {
+  fetchUserPosts(user.id)   // ← no return — next .then receives undefined silently
+})
+```
+
+#### Error propagation
+
+If any step throws or rejects, all subsequent `.then` are skipped until the nearest `.catch`:
+
+```js
+Promise.resolve(1)
+  .then(v => { throw new Error('oops') })   // throws
+  .then(v => console.log('skipped'))         // never runs
+  .catch(err => console.log(err.message))    // 'oops'
+  .then(val => console.log(val))             // runs — .catch returned undefined, chain recovered
+```
+
+`.catch` returning a value settles the chain back to fulfilled — subsequent `.then` run normally.
+
+#### Combinators
+
+| Combinator | Resolves when | Rejects when |
+|---|---|---|
+| `Promise.all` | ALL resolve → array of values | ANY rejects → first error |
+| `Promise.allSettled` | ALL settle (never rejects) → array of `{ status, value/reason }` | — |
+| `Promise.race` | FIRST settles (resolve or reject) → its value/error | FIRST settles with rejection |
+| `Promise.any` | FIRST resolves → its value | ALL reject → `AggregateError` |
+
+```js
+// all — fails fast
+Promise.all([fetchUser(1), fetchUser(2)])
+  .then(users => console.log(users))    // [user1, user2]
+  .catch(err => console.log(err.message))
+
+// allSettled — wait for all, inspect each
+Promise.allSettled([fetchUser(0), fetchUser(1)]).then(results => {
+  results.forEach(r => {
+    if (r.status === 'fulfilled') console.log(r.value)
+    else console.log(r.reason.message)
+  })
+})
+
+// race — first to settle wins
+Promise.race([
+  fetchUser(1),
+  new Promise((_, reject) => setTimeout(() => reject(new Error('Timeout')), 100))
+]).catch(err => console.log(err.message))  // 'Timeout' — 100ms beats 300ms
+
+// any — first to resolve wins, AggregateError if all reject
+Promise.any([fetchUser(0), fetchUser(1)])
+  .then(user => console.log(user))  // first resolved user
+
+Promise.any([rejectAll...])
+  .catch(err => err.errors.forEach(e => console.log(e.message)))  // all errors
+```
+
+#### Q&A
+
+**Why does `.catch` after a `.then` that throws still let the chain continue?**
+`.catch` itself returns a Promise. If `.catch` doesn't throw or return a rejected Promise, it resolves — subsequent `.then` receive its return value (or `undefined` if nothing returned).
+
+**What's the difference between `.then(onFulfil, onReject)` and `.then(onFulfil).catch(onReject)`?**
+`.then(onFulfil, onReject)` — `onReject` does NOT catch errors thrown inside `onFulfil`. `.catch` does. Always use the separate `.catch` pattern.
+
+**`Promise.race` vs `Promise.any`?**
+`race` — first to settle, resolve OR reject. `any` — first to resolve only. Use `any` when you want the fastest success and don't care about individual failures. Use `race` for timeout patterns.
+
+**Why is the missing `return` in `.then` such a common bug?**
+No runtime error — the chain continues with `undefined`. Nothing tells you data was lost. Always check: does every `.then` that starts an async operation have an explicit `return`?

@@ -203,7 +203,7 @@ Complete JavaScript mastery roadmap. Work through topics in order within each se
   - Async patterns, error-first callbacks, callback hell
   - _Resources: [javascript.info/callbacks](https://javascript.info/callbacks)_
 
-- [ ] **Promises** 🎯
+- [x] **Promises** 🎯
   - Creation, `.then`/`.catch`/`.finally`, chaining
   - Combinators: `Promise.all`, `Promise.race`, `Promise.allSettled`, `Promise.any`
   - _Interview: output questions on promise chaining order, implement `Promise.all` from scratch_

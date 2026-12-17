@@ -584,6 +584,73 @@ fetchUser(1, onUser)
 
 ---
 
+### Promises
+
+```js
+// creation
+const p = new Promise((resolve, reject) => {
+  setTimeout(() => resolve('done'), 300)
+  // reject(new Error('failed'))
+})
+Promise.resolve(42)               // already fulfilled
+Promise.reject(new Error('x'))    // already rejected
+
+// consumption
+p
+  .then(val => console.log(val))   // fulfilled
+  .catch(err => console.log(err.message))  // rejected
+  .finally(() => { /* cleanup */ })
+
+// chaining — return value or Promise
+fetchUser(1)
+  .then(user => fetchUserPosts(user.id))  // return Promise — chain waits
+  .then(posts => console.log(posts))
+  .catch(err => console.log(err.message))  // single .catch covers all steps
+
+// missing return — silent undefined bug
+.then(user => {
+  fetchUserPosts(user.id)   // ← no return — next .then receives undefined
+})
+```
+
+**Combinators:**
+
+| | Resolves | Rejects |
+|---|---|---|
+| `Promise.all` | ALL resolve → array | ANY rejects → first error |
+| `Promise.allSettled` | ALL settle → `{ status, value/reason }[]` | never |
+| `Promise.race` | FIRST settles → its value/error | FIRST rejects |
+| `Promise.any` | FIRST resolves → its value | ALL reject → `AggregateError` |
+
+```js
+// all — fails fast on first rejection
+Promise.all([p1, p2, p3]).then(results => ...).catch(err => ...)
+
+// allSettled — wait for all, check each status
+Promise.allSettled([p1, p2]).then(results =>
+  results.forEach(r =>
+    r.status === 'fulfilled' ? console.log(r.value) : console.log(r.reason.message)
+  )
+)
+
+// race — timeout pattern
+Promise.race([
+  fetchUser(1),
+  new Promise((_, reject) => setTimeout(() => reject(new Error('Timeout')), 100))
+])
+
+// any — first success wins, AggregateError if all fail
+Promise.any([p1, p2, p3]).catch(err => err.errors.forEach(e => console.log(e.message)))
+```
+
+**Rules:**
+- Always `return` inside `.then` when starting another async operation
+- `.catch` returning a value recovers the chain — subsequent `.then` run normally
+- `AggregateError.errors` — array of all individual rejection reasons
+- `.then(onFulfil, onReject)` — `onReject` won't catch errors thrown inside `onFulfil`. Use `.catch` instead.
+
+---
+
 ## Section 4 — Advanced Features
 
 ---
