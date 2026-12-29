@@ -60,3 +60,45 @@ async function getUsersBatch(ids) {
 
 console.log('getUsersBatch -----')
 console.log(await getUsersBatch([1, 2, 3]))      // [ { id: 1, name: 'User_1' }, { id: 2, name: 'User_2' }, { id: 3, name: 'User_3' } ]
+
+// ─────────────────────────────────────────────
+// L3 — retryAsync
+// retries fn up to `retries` times before throwing the last error
+// return await (not return) — keeps rejection inside try/catch
+// ─────────────────────────────────────────────
+
+async function retryAsync(fn, retries) {
+  while (retries) {
+    try {
+      return await fn()
+    } catch (error) {
+      retries -= 1
+      if (!retries) throw error
+    }
+  }
+}
+
+// mockFailure — returns a fn that fails `fails` times then succeeds
+function mockFailure() {
+  const fails = 2
+  let tries = 1
+  return function () {
+    if (tries > fails)
+      return true
+    else {
+      console.log(`Failure: ${tries++}`)  // Failure: 1, Failure: 2
+      throw new Error('Mock failure occured')
+    }
+  }
+}
+
+console.log('retryAsync -----')
+const mf1 = mockFailure()
+console.log(await retryAsync(mf1, 3))    // Failure: 1 → Failure: 2 → true
+
+const mf2 = mockFailure()
+try {
+  await retryAsync(mf2, 2)
+} catch (error) {
+  console.log(error.message)             // Failure: 1 → Failure: 2 → Mock failure occured
+}
