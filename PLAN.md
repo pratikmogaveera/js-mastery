@@ -209,10 +209,14 @@ Complete JavaScript mastery roadmap. Work through topics in order within each se
   - _Interview: output questions on promise chaining order, implement `Promise.all` from scratch_
   - _Resources: [javascript.info/promise-basics](https://javascript.info/promise-basics) · [javascript.info/promises-chaining](https://javascript.info/promises-chaining) · [javascript.info/promise-api](https://javascript.info/promise-api)_
 
-- [ ] **async/await** 🎯
+- [x] **async/await** 🎯
   - Syntax, error handling, sequential vs parallel execution
   - _Interview: convert promise chains to async/await, spot bugs in async code_
   - _Resources: [javascript.info/async-await](https://javascript.info/async-await)_
+  - [x] L1 — getUserWithPosts (sequential fetch, single try/catch)
+  - [x] L2 — getUsersBatch (parallel via Promise.all)
+  - [x] L3 — retryAsync (retry with exhaustion throw)
+  - [x] Interview drill — return vs return await inside try/catch
 
 - [ ] **Event Loop** 🎯
   - Call stack, web APIs, task queue (macrotask), microtask queue, `queueMicrotask`

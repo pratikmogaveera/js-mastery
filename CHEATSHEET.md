@@ -1076,3 +1076,67 @@ take(fibonacci(), 8)  // [0, 1, 1, 2, 3, 5, 8, 13]
 - Never `for...of` an infinite generator without a `break` — it will hang
 - ASI trap: line starting with `[` after `yield` → add `;` to terminate the yield line
 
+---
+
+## Section 3 — Async JavaScript
+
+---
+
+### async/await
+
+```js
+// async function — always returns a Promise
+async function fn() { return 42 }         // resolves with 42
+async function fn() { return p }          // adoption — mirrors p's state
+async function fn() { throw new Error() } // rejects
+
+// await — pauses async function, not the thread
+const result = await somePromise
+
+// sequential — when step 2 needs step 1's result
+const user = await fetchUser(id)
+const posts = await fetchUserPosts(user.id)
+
+// parallel — independent operations
+const [a, b] = await Promise.all([fetchA(), fetchB()])
+
+// error handling
+async function fn() {
+  try {
+    const data = await fetchData()
+    return data
+  } catch (err) {
+    console.log(err.message)
+  }
+}
+
+// return await vs return inside try/catch
+async function safe() {
+  try {
+    return await riskyFn()   // ✓ catch fires — await throws inside try
+  } catch (err) { ... }
+}
+async function unsafe() {
+  try {
+    return riskyFn()         // ✗ catch doesn't fire — rejection escapes via adoption
+  } catch (err) { ... }
+}
+
+// retry pattern
+async function retryAsync(fn, retries) {
+  while (retries) {
+    try { return await fn() }
+    catch (err) { retries--; if (!retries) throw err }
+  }
+}
+```
+
+**When to use:**
+- Async operations with dependencies (sequential)
+- Cleaner error handling than `.catch` chains
+- Any code that reads synchronously but waits on async work
+
+**When NOT to use:**
+- Multiple independent operations — use `Promise.all`, not sequential `await`
+- Inside `.forEach` — use `for...of` or `Promise.all` instead
+

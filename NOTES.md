@@ -1970,3 +1970,125 @@ Promise.any([rejectAll...])
 
 **Why is the missing `return` in `.then` such a common bug?**
 No runtime error — the chain continues with `undefined`. Nothing tells you data was lost. Always check: does every `.then` that starts an async operation have an explicit `return`?
+
+---
+
+### async/await
+
+#### Concept
+
+`async/await` is syntactic sugar over Promises. It lets you write async code that reads synchronously — no `.then` chains, no nesting.
+
+**`async` function:**
+- Always returns a Promise, no matter what you return inside
+- Return a plain value → resolves with that value
+- Return a Promise → **adoption** — the async function's Promise mirrors the returned Promise's state (no double-wrapping)
+- Throw → rejects with the thrown error
+
+**`await`:**
+- Pauses the **async function's** execution until the Promise settles — the thread keeps running
+- Can only be used inside `async` functions or at the top level of ES modules
+- On rejection: surfaces the error as a throw inside the async function
+
+**Sequential vs parallel:**
+```
+Sequential — step 2 depends on step 1's result:
+  const user = await fetchUser(id)
+  const posts = await fetchUserPosts(user.id)   // needs user.id
+
+Parallel — independent operations, no dependency:
+  const [a, b] = await Promise.all([fetchA(), fetchB()])  // fire simultaneously
+```
+
+Sequential when independence exists wastes time proportional to the number of operations.
+
+**`return` vs `return await` inside try/catch — the critical gotcha:**
+```js
+// return — adoption, rejection bypasses catch
+async function unsafe() {
+  try {
+    return fetchData()       // Promise escapes try block before rejecting
+  } catch (err) { ... }     // never fires
+}
+
+// return await — await throws inside try, catch fires
+async function safe() {
+  try {
+    return await fetchData() // rejection surfaces here, catch owns it
+  } catch (err) { ... }     // fires ✓
+}
+```
+
+Without a try/catch, both are equivalent — the rejection propagates to the caller either way. The difference only matters **inside a try/catch**.
+
+#### Patterns
+
+```js
+// sequential fetch with error handling
+async function getUserWithPosts(id) {
+  try {
+    const user = await fetchUser(id)
+    const posts = await fetchUserPosts(user.id)
+    return { user, posts }
+  } catch (err) {
+    console.log(err.message)
+  }
+}
+
+// parallel fetch
+async function getUsersBatch(ids) {
+  try {
+    return await Promise.all(ids.map(id => fetchUser(id)))
+  } catch (err) {
+    console.log(err.message)
+  }
+}
+
+// retry with exhaustion — real-world utility pattern
+async function retryAsync(fn, retries) {
+  while (retries) {
+    try {
+      return await fn()
+    } catch (err) {
+      retries--
+      if (!retries) throw err
+    }
+  }
+}
+```
+
+#### Gotchas
+
+**Missing `await` at call site:**
+```js
+console.log(getUserData())   // Promise { <pending> } — no error, just wrong
+```
+No warning. Silently logs a pending Promise instead of the resolved value.
+
+**`return` without `await` inside try/catch:**
+The rejection escapes the catch block via adoption. Add `await` to keep the rejection local.
+
+**Sequential when parallel is possible:**
+```js
+const a = await fetchA()   // 300ms
+const b = await fetchB()   // 300ms after A finishes — 600ms total
+// vs
+const [a, b] = await Promise.all([fetchA(), fetchB()])  // 300ms total
+```
+
+**`await` inside `.forEach`:**
+```js
+ids.forEach(async id => await fetchUser(id))  // doesn't wait — forEach ignores returned Promises
+// fix: for...of or Promise.all
+```
+
+#### Q&A
+
+**Why does `await` not block the thread?**
+`await` only suspends the async function — it hands control back to the event loop. Other code, other callbacks, other Promises keep running. The function resumes when the awaited Promise settles.
+
+**When is `return` vs `return await` identical?**
+When there's no try/catch wrapping the return. Without a catch, both let the rejection propagate to the caller. The difference is only observable inside a try/catch.
+
+**Why can't you use `await` inside `.forEach`?**
+`.forEach` doesn't await the returned Promises from the async callbacks. It fires all callbacks and moves on. Use `for...of` to await sequentially, or `Promise.all` to await in parallel.
