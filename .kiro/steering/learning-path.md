@@ -195,20 +195,22 @@ console.log('section name -----')
 - No quoted object keys — use `{ count: 1 }` not `{ "count": 1 }`
 - No trailing semicolons unless the user's style already has them
 
-Enforce this when reviewing any concept file. Flag deviations before approving.
+**Formatting is the agent's responsibility — not the user's.** The user focuses on writing implementation logic. The agent handles separator blocks, section titles, `console.log('label -----')` lines, variable naming cleanup, and all structural formatting. These are not learning objectives.
+
+**Exception — output comments:** Before the agent formats a file, it must ask the user to add inline `// expected output` comments on their test calls. This is a learning checkpoint — it proves the user knows what their code will produce. Once the user adds them and the agent confirms they are correct, the agent formats the entire file. If any output comment is wrong, the agent explains why before formatting.
 
 ---
 
-
+## Who Writes What
 
 | File | Who writes it | When |
 |------|--------------|------|
 | `PLAN.md` | Agent | As tasks are checked off |
 | `NOTES.md` | Agent | After topic fully complete |
 | `CHEATSHEET.md` | Agent | After topic fully complete |
-| `concepts/**` (structure) | Agent | Separator blocks, section titles, `console.log('label -----')` lines — added after each section is reviewed and approved, not upfront as placeholders |
+| `concepts/**` (structure) | Agent | Separator blocks, section titles, `console.log('label -----')` lines, variable naming — after logic is reviewed and approved |
 | `concepts/**` (implementation) | User | Every line of logic typed by hand |
-| `concepts/**` (output comments) | User | Inline `// expected` comments on test calls |
+| `concepts/**` (output comments) | User first, then Agent confirms | User adds `// expected` comments on test calls before agent formats; agent corrects if wrong, then formats |
 | `README.md` | — | Do not modify |
 
 ---
