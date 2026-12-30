@@ -218,10 +218,15 @@ Complete JavaScript mastery roadmap. Work through topics in order within each se
   - [x] L3 — retryAsync (retry with exhaustion throw)
   - [x] Interview drill — return vs return await inside try/catch
 
-- [ ] **Event Loop** 🎯
+- [x] **Event Loop** 🎯
   - Call stack, web APIs, task queue (macrotask), microtask queue, `queueMicrotask`
   - _Interview: output questions mixing setTimeout, Promise, and sync code — extremely common_
   - _Resources: [javascript.info/event-loop](https://javascript.info/event-loop) · [Jake Archibald — In The Loop (YouTube)](https://www.youtube.com/watch?v=cCOL7MC4Pl0) · [javascript.info/microtask-queue](https://javascript.info/microtask-queue)_
+  - [x] L1 — event loop order (sync → microtask → macrotask, microtask-in-microtask)
+  - [x] L2 — complex trace (.then chain + setTimeout inside macrotask)
+  - [x] L3 — async/await meets event loop (await splits function into microtask continuations)
+  - [x] queueMicrotask — direct microtask scheduling vs Promise.resolve().then
+  - [x] Interview drill — output traces, return vs return await gotcha
 
 - [ ] **Timers**
   - `setTimeout`, `setInterval`, `clearTimeout`, timer precision, why `setTimeout(fn, 0)` is deferred

@@ -1140,3 +1140,45 @@ async function retryAsync(fn, retries) {
 - Multiple independent operations — use `Promise.all`, not sequential `await`
 - Inside `.forEach` — use `for...of` or `Promise.all` instead
 
+---
+
+### Event Loop
+
+```
+Execution order (always):
+  sync → all microtasks → 1 macrotask → all microtasks → 1 macrotask → ...
+```
+
+```js
+// microtask beats macrotask
+setTimeout(() => console.log('macro'), 0)
+Promise.resolve().then(() => console.log('micro'))
+// micro → macro
+
+// microtask queued inside microtask still beats macrotask
+setTimeout(() => console.log('D'), 0)
+Promise.resolve('B').then(val => {
+  console.log(val)                                    // B
+  Promise.resolve('C').then(v => console.log(v))     // C — queued here, still before D
+})
+console.log('A')   // A B C D
+
+// await splits async function — code before first await is sync
+async function run() {
+  console.log('1')   // sync
+  await null
+  console.log('2')   // microtask continuation
+}
+run()                // logs '1' synchronously, '2' after sync phase
+
+// queueMicrotask — direct, no Promise wrapper
+queueMicrotask(() => console.log('micro'))
+setTimeout(() => console.log('macro'), 0)
+// micro → macro
+```
+
+**Gotchas:**
+- `setTimeout(fn, 0)` is not immediate — fires after all microtasks drain
+- async functions run synchronously up to the first `await`
+- New microtasks go to the back of the queue — after already-queued microtasks, before macrotasks
+

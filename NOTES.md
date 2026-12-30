@@ -2092,3 +2092,73 @@ When there's no try/catch wrapping the return. Without a catch, both let the rej
 
 **Why can't you use `await` inside `.forEach`?**
 `.forEach` doesn't await the returned Promises from the async callbacks. It fires all callbacks and moves on. Use `for...of` to await sequentially, or `Promise.all` to await in parallel.
+
+---
+
+### Event Loop
+
+#### Concept
+
+JS is single-threaded — one call stack, one thing running at a time. The event loop is the coordinator that decides what runs next once the call stack is empty.
+
+**Four components:**
+
+| Component | What it is |
+|-----------|-----------|
+| Call stack | Where code actually executes. LIFO. Only one thing runs at a time. |
+| Web APIs / Node internals | Handles async waiting — timers, network, I/O. Not part of JS. Callbacks queued here when work completes. |
+| Microtask queue | Promise callbacks (`.then`, `.catch`, `await` resumptions), `queueMicrotask`. High priority. |
+| Macrotask queue | `setTimeout`, `setInterval`, I/O callbacks. One per event loop turn. |
+
+**Event loop's actual job:** when the call stack is empty, check the queues and move the next item onto the stack. That's it.
+
+**Priority order — always:**
+```
+sync code (call stack)
+  → drain ALL microtasks
+    → run ONE macrotask
+      → drain ALL microtasks
+        → run ONE macrotask
+          → ...
+```
+
+Microtasks queued inside a microtask still drain before the next macrotask — the queue keeps draining until it's empty.
+
+**`await` and the event loop:**
+Each `await` splits the async function in two. The code after the `await` is queued as a microtask — it goes to the back of the microtask queue. Whatever is already in the queue runs first.
+
+```js
+async function run() {
+  console.log('1')   // sync — runs immediately when run() is called
+  await null
+  console.log('2')   // queued as microtask after sync phase
+}
+
+console.log('4')
+run()                // runs synchronously up to first await → logs '1'
+console.log('5')
+Promise.resolve().then(() => console.log('6'))
+setTimeout(() => console.log('7'), 0)
+
+// Output: 4 1 5 2 6 3... wait — no 3 here, that's a different example
+// Key: run() logs '1' synchronously, not after '5'
+```
+
+**`queueMicrotask`:**
+Direct microtask scheduling without a Promise. Equivalent position in the queue to `Promise.resolve().then(cb)` — whichever is registered first runs first. No allocation overhead, intent is explicit.
+
+#### Gotchas
+
+**`setTimeout(fn, 0)` is not immediate:** the 0ms just means "fire the callback as soon as possible" — but that still means after the call stack empties and all microtasks drain.
+
+**async functions run synchronously to the first `await`:** `run()` doesn't yield until it hits `await`. Everything before the first `await` is synchronous.
+
+**New microtasks go to the back of the queue:** a `.then` queued inside a `.then` runs after already-queued microtasks, but still before any macrotask.
+
+#### Q&A
+
+**Why does `Promise.resolve().then()` beat `setTimeout(fn, 0)` even if the timeout fires "immediately"?**
+The timeout callback lands in the macrotask queue. Microtasks always drain completely before the event loop picks up the next macrotask. The queue position, not the timing, decides the order.
+
+**What's the difference between `queueMicrotask` and `Promise.resolve().then()`?**
+Functionally identical position in the queue. `queueMicrotask` is more direct — no Promise object created, no return value. Use it when you want to defer work to the microtask queue without the overhead of a Promise.
