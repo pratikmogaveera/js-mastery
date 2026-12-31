@@ -161,6 +161,7 @@ After a topic is fully complete:
 - Code patterns (minimal, illustrative)
 - Common gotchas
 - Q&A — questions the user asked or got wrong during the session
+- **In your words** — the user's verbal explanation, improved to interview level. 2–4 sentences, prose only, no bullets. Covers: why the concept exists, what it does, one key gotcha or nuance. Must sound natural, not like documentation. Add this after the verbal check passes — take what the user said, sharpen the precision, raise the bar to something that would impress a senior interviewer.
 
 **`CHEATSHEET.md`** — append under the relevant section:
 - Syntax reference

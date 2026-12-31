@@ -64,6 +64,9 @@ First = TDZ — the variable exists in this scope but hasn't been initialized ye
 **If `let`/`const` are also hoisted, what's the practical difference from `var`?**
 Hoisting just means the engine knows about the variable before running code. The difference is what state it's in: `var` is immediately usable (as `undefined`), `let`/`const` are in TDZ and inaccessible until the declaration line.
 
+#### In your words
+`var`, `let`, and `const` differ in scope and what happens before their declaration. `var` is function-scoped and initialises to `undefined` when hoisted, so reading it before assignment gives you `undefined` silently — a bug with no error. `let` and `const` are block-scoped and sit in a Temporal Dead Zone until their declaration line, so accessing them early throws a `ReferenceError` — JavaScript's way of surfacing the problem instead of silently continuing.
+
 ---
 
 ### Data Types
@@ -147,6 +150,9 @@ Functions are objects, but the spec gives them a special `typeof` result as a co
 **`Number(null)` → 0 but `Number(undefined)` → NaN — why?**
 `null` is deliberate emptiness → numeric equivalent is `0`. `undefined` is "unknown/never set" → no sensible numeric value → `NaN`.
 
+#### In your words
+JavaScript has seven primitives — stored and copied by value — and one reference type, objects, where variables hold a reference to the same thing in memory, so mutations through one variable affect all others pointing to it. `typeof` is unreliable for `null` (returns `'object'`, a spec bug that can't be fixed) and can't distinguish arrays from plain objects — `Object.prototype.toString.call()` is the reliable alternative. Type coercion adds another trap: `==` applies its own conversion rules independent of truthiness, which is why `null == undefined` is `true` but `null == false` is `false`.
+
 ---
 
 ### Operators
@@ -208,6 +214,9 @@ Returns `undefined` instead of throwing `TypeError` when any part of the chain i
 
 **When does `?.` short-circuit?**
 As soon as any part of the chain is `null` or `undefined`, the rest of the expression is not evaluated — it immediately returns `undefined`.
+
+#### In your words
+JavaScript's logical operators return operands, not booleans — `||` returns the first truthy value, `&&` the first falsy, and `??` the right side only when the left is `null` or `undefined`. The practical difference between `||` and `??` is that `||` replaces valid falsy values like `0` and `''`, while `??` treats them as intentional — which matters for defaults. Optional chaining with `?.` short-circuits the entire expression to `undefined` the moment it hits `null` or `undefined`, preventing the `TypeError` you'd get from accessing a property on nothing.
 
 ---
 
@@ -311,6 +320,9 @@ Arrow functions have no own execution context — no own `this`, no own `argumen
 **Arrow function at top level of a Node.js CJS file — why does `arguments` not throw?**
 Node.js wraps every CJS file in a module wrapper function. The arrow function's lexical scope IS that wrapper, which has its own `arguments` (`exports`, `require`, `module`, `__filename`, `__dirname`). So `arguments` resolves to the module wrapper's args, not a ReferenceError.
 
+#### In your words
+Functions in JavaScript are first-class values — they can be passed, returned, and stored like any other data, which is what makes callbacks and higher-order functions possible. How you declare a function affects when it's available: declarations are fully hoisted so you can call them anywhere in the file, while expressions only exist after their assignment is reached. Arrow functions trade flexibility for predictability — no own `this`, no `arguments`, can't be used as constructors — making them the right default for callbacks but the wrong choice anywhere you need dynamic context.
+
 ---
 
 ### Strings
@@ -408,6 +420,9 @@ d[0].groups.month  // '01'
 **Why prefer `slice` over `substring`?**
 `substring` silently treats negatives as 0 and swaps args when `start > end`. `slice` is explicit and predictable.
 
+#### In your words
+Strings in JavaScript are immutable — every method returns a new value without touching the original. The key practical distinction is between `slice` and `substring`: `slice` supports negative indices and returns an empty string when start exceeds end, while `substring` treats negatives as zero and silently swaps the arguments, which makes its behaviour surprising. `indexOf` returns `-1` on failure, which is truthy — `if (str.indexOf(x))` is a common bug because it passes even when nothing was found.
+
 ---
 
 ### Arrays
@@ -476,6 +491,9 @@ const [x, , z] = [1,2,3]    // skip: x=1, z=3
 let [p, q] = [1,2]; [p,q] = [q,p]  // swap — ASI trap, need ; before [
 const merged = [...a, ...b]  // spread merge
 ```
+
+#### In your words
+JavaScript arrays split into two camps: mutating methods like `sort`, `reverse`, and `splice` that change the array in place, and non-mutating ones like `map`, `filter`, and `reduce` that return new arrays — knowing which is which prevents accidental mutations. The most common gotcha is `sort` without a comparator: it converts elements to strings and sorts lexicographically, so `[10, 9, 2].sort()` gives `[10, 2, 9]`. For search, `includes` uses strict equality, so it won't match objects by value — use `find` with a predicate instead.
 
 ---
 
@@ -599,6 +617,9 @@ delete obj.x     // true  — key didn't exist, no error (not false!)
 ```
 
 **`delete` gotcha:** returns `true` for non-existent keys. `true` means "deletion didn't fail", not "a property was removed".
+
+#### In your words
+Objects in JavaScript are collections of key-value pairs where properties can be precisely controlled with descriptors — writable, enumerable, and configurable — which is how `Object.freeze` and `Object.seal` work under the hood. The important distinction between own and inherited properties shows up in loops and checks: `for...in` and the `in` operator walk the prototype chain, while `Object.keys` and `Object.hasOwn` are limited to own properties. Getters and setters let you intercept property access and assignment, which is the foundation of reactivity systems like Vue 2's data model.
 
 ---
 
@@ -727,6 +748,9 @@ Two reasons: keys are strings (`'0'`), not numbers — `key === 0` is `false`. A
 **What's the difference between `for...of` on an object vs `for...in`?**
 `for...of` on a plain object throws — objects are not iterable. `for...in` works on objects — it gives enumerable keys. Use `for (const val of Object.values(obj))` to iterate values.
 
+#### In your words
+The three loop forms serve different purposes: `for` when you need an index, `for...of` for values from any iterable, and `for...in` for object keys — but never on arrays because it iterates string keys and can pick up inherited enumerable properties. `switch` falls through by default, so a missing `break` silently executes all subsequent cases — always explicit unless fall-through is intentional. Short-circuit evaluation with `&&` and `||` doubles as lightweight control flow — `condition && doSomething()` only calls the right side if the left is truthy, cleaner than a one-line `if`.
+
 ---
 
 ### Error Handling
@@ -782,6 +806,9 @@ catch (err) {
 
 **Why `super(message)` not `this.message = message`?**
 `super()` must run before `this` exists. The parent `Error` constructor sets up the full error object — message, stack trace, prototype chain. Setting `this.message` manually after `super()` works too but `super(message)` is the convention.
+
+#### In your words
+`try/catch/finally` has one rule that trips people up: `finally` always runs, and if it contains a `return`, that return hijacks whatever `try` or `catch` returned — so use `finally` for cleanup only, never for returning values. The built-in error types give semantic meaning: `SyntaxError` is thrown at parse time and can't be caught, while the others are runtime errors that can be. Creating custom errors by extending `Error` is the right pattern — it preserves the stack trace, works with `instanceof`, and lets callers distinguish your domain errors from unexpected failures.
 
 ---
 
@@ -871,6 +898,9 @@ Each `makeCounter()` call creates a new execution context with its own `start` v
 **Why does `once` need a separate `called` flag?**
 If you used the result as the guard (`if (!result)`), any falsy return value (`0`, `false`, `null`, `undefined`) would cause `fn` to re-execute. The boolean flag is independent of the return value.
 
+#### In your words
+A closure is what you get when an inner function retains access to its outer function's variables even after that outer function has finished executing. Each call to the outer function creates a fresh, independent closure — separate state, not shared — because each call gets its own execution context. This enables private state: by returning an inner function without exposing the outer variable, you get a value that persists across calls but can't be read or modified from outside.
+
 ## `this` keyword
 
 ### Concept
@@ -949,6 +979,9 @@ Assigning the method to a variable just copies the function reference. The assoc
 **Why can't arrow functions fix the detached method problem?**
 Arrow functions inherit `this` from their lexical scope — where they're *defined*. For a method on an object literal, the lexical scope is the module/global scope, not the object. So the arrow function inherits `this = global`, not `this = obj`.
 
+#### In your words
+`this` is determined by the call site — how a function is invoked — not where it's defined. The four rules in priority order are `new` binding, explicit binding via `call`/`apply`/`bind`, implicit binding from the object before the dot, and default binding which falls back to `undefined` in strict mode. Arrow functions break this model entirely — they have no own `this` and inherit from their lexical scope, making them the right choice for nested callbacks but wrong for object methods.
+
 ## call and apply
 
 ### Concept
@@ -1021,6 +1054,9 @@ Math.max.apply(null, [5, 2, 8])  // 8
 // null because Math.max doesn't use `this`
 // modern equivalent: Math.max(...[5, 2, 8])
 ```
+
+#### In your words
+`call`, `apply`, and `bind` are three ways to explicitly set `this` on a function. `call` invokes immediately with individual arguments, `apply` invokes immediately with an array — useful when args are already collected — and `bind` returns a new function with `this` permanently locked without invoking it. The key use case for `bind` is callbacks: passing `obj.method` as a callback detaches it from its object, losing `this` — `bind` locks the context so the method works correctly regardless of how or where it's called later.
 
 ## bind
 
@@ -1096,6 +1132,9 @@ Yes — each `bind` call returns a new function object. Be aware of this in perf
 **Can you bind an already-bound function?**
 Yes, but the first `bind` wins. A bound function's `this` cannot be overridden by a second `bind`, `call`, or `apply`.
 
+#### In your words
+`bind` returns a new function with `this` permanently locked — unlike `call` and `apply` which invoke immediately, `bind` lets you create a fixed version to use later. The classic use is callbacks: when you pass `obj.method` as a callback, the object association is lost and `this` becomes `undefined` or global — `bind` prevents that by locking the context permanently. As a bonus, `bind` also supports partial application: pass `null` as the context and pre-fill arguments to create specialised functions from general ones.
+
 ## Currying & Partial Application
 
 ### Concept
@@ -1164,6 +1203,9 @@ const pipe = (...fns) => val => fns.reduce((acc, fn) => fn(acc), val)
 
 **What's the difference between currying and partial application?**
 Currying is the transformation (one arg at a time, strictly). Partial application is pre-filling *some* args (not necessarily one at a time). `curry()` enables both — you can call with any number of args at each step.
+
+#### In your words
+Currying transforms a function so that calling it with fewer arguments than it expects returns a new function that remembers those arguments and waits for the rest. The implementation relies on `fn.length` to know how many arguments are needed, and uses a named inner function so it can reference itself recursively — which is why pre-filling args via `check.bind` works but `fn.bind` doesn't, since `fn.bind` bypasses the check entirely. The practical value is partial application: pre-filling some arguments to create specialised, reusable functions from a general one.
 
 ## Scope & Lexical Environment
 
@@ -1263,6 +1305,9 @@ Lexical scope — `second` is defined at global level. Its scope is determined b
 **Why does `makeCounter` remember state across calls?**
 Each call creates a new execution context. The returned function keeps a reference to it, preventing it from being destroyed. This is the mechanism behind closures — a function keeping its outer execution context alive.
 
+#### In your words
+Scope is the set of rules determining where a variable is accessible. JavaScript uses lexical scope — a function's scope is determined by where it's written, not where it's called — so the engine walks outward through the scope chain at the point of definition. The classic `var` in a loop gotcha comes from this: `var` is function-scoped, so all loop iterations share one variable and every callback closes over the final value, while `let` creates a new binding per iteration, giving each callback its own independent copy.
+
 ## Prototypes & Prototype Chain
 
 ### Concept
@@ -1349,6 +1394,9 @@ If `Animal` does more than set `name` (validation, other properties), you'd have
 
 **Why does `hasOwnProperty('greet')` return false?**
 `greet` lives on `Person.prototype`, not on the instance. `hasOwnProperty` only checks own properties — not anything in the prototype chain.
+
+#### In your words
+Every object in JavaScript has an internal `[[Prototype]]` link pointing to another object, forming a chain. When you access a property that doesn't exist on the object itself, the engine follows that link outward until it finds it or reaches `null`. This is how method sharing works — methods live on `Constructor.prototype` once and are shared across all instances without copying — and understanding it is what makes `instanceof`, `hasOwnProperty`, and `Object.create` make sense rather than feeling like magic.
 
 ## Classes & Inheritance
 
@@ -1438,6 +1486,9 @@ Prototype methods (`speak()`) are available on instances. Static methods (`Anima
 **Why use private fields over a naming convention like `_sound`?**
 `_sound` is just a convention — anyone can still access `obj._sound`. `#sound` is enforced by the language itself — accessing it outside the class throws a SyntaxError at parse time.
 
+#### In your words
+`class` syntax is syntactic sugar over JavaScript's prototype system — the same chain exists under the hood, with `extends` equivalent to `Object.create(Parent.prototype)` and `super()` equivalent to calling the parent constructor with the child's `this`. `static` methods belong to the class itself, not instances — useful for factory methods and utilities that don't need an object to operate on. Private fields with `#` are enforced at the language level: accessing them outside the class is a `SyntaxError` at parse time, not just a convention violation.
+
 ## Higher-Order Functions
 
 ### Concept
@@ -1523,6 +1574,9 @@ HOF means takes OR returns a function — not both required. `map`/`filter`/`red
 
 **When would you use `compose` over `pipe`?**
 Personal preference mostly. `pipe` reads left-to-right like a sentence — easier to reason about for most people. `compose` matches mathematical convention. In practice, `pipe` is more common in JS codebases.
+
+#### In your words
+A higher-order function either takes a function as an argument or returns one — the core idea is separating the fixed logic from the variable part, which the caller supplies as a callback. `map`, `filter`, and `reduce` are the canonical examples: they handle the looping while the callback handles the transformation. The critical implementation detail for `compose` is to copy the array before reversing — `.reverse()` mutates in place, so without a copy, the second call runs functions in the opposite order.
 
 ## Iterators & the Iteration Protocol
 
@@ -1625,6 +1679,9 @@ Plain objects have no `[Symbol.iterator]` method. The protocol requires it. Use 
 
 **What's the difference between an iterable and an iterator?**
 An iterable has `[Symbol.iterator]()` — it produces iterators. An iterator has `.next()` — it does the actual work. An object can be both (self-referential pattern: `[Symbol.iterator]() { return this }`).
+
+#### In your words
+An iterable is any object with a `[Symbol.iterator]()` method that returns an iterator — an object with `.next()` that returns `{ value, done }`. `for...of`, destructuring, and spread all work by calling `[Symbol.iterator]()` and repeatedly calling `.next()` under the hood, which is why they work on arrays, strings, Maps, and Sets but throw on plain objects — plain objects have no `[Symbol.iterator]`. The two patterns are factory, where each `for...of` call gets a fresh iterator with its own closure state, and self-referential, where the object is its own iterator using `return this`, which is one-shot but simpler.
 
 ---
 
@@ -1729,6 +1786,9 @@ Calling `gen()` only allocates the generator object and sets up the execution co
 
 **Why does the first `.next()` ignore its argument?**
 The argument to `.next(value)` fills the result of the `yield` expression the generator is paused at. On the first call, the generator hasn't started — there's no `yield` expression waiting. The value has nowhere to go.
+
+#### In your words
+A generator function uses `function*` and returns a generator object when called — the body doesn't run until you call `.next()`. Each `.next()` runs the body until the next `yield`, pauses with local state frozen, and returns `{ value, done: false }` — `yield` is the checkpoint. The first `.next()` argument is always ignored since there's no `yield` expression waiting to receive it yet, and generators are one-shot: once exhausted, all further `.next()` calls return `{ value: undefined, done: true }`.
 
 ---
 
@@ -1852,6 +1912,9 @@ All `console.log('label -----')` lines are synchronous — they run immediately.
 **What's the difference between callbacks and Promises for the "called multiple times" problem?**
 Callbacks have no enforcement mechanism — whoever calls your callback controls how many times it runs. Promises have it built in — calling `resolve` or `reject` after the first time is silently ignored. The language enforces single settlement.
 
+#### In your words
+A callback is a function you pass to another function to be called when async work completes. JavaScript itself is single-threaded — the runtime environment handles the actual waiting and places the callback in the task queue when done. The error-first convention puts the error as the first argument so you always check for failure before using the result. The main limitations are that dependent operations require nesting, and there's no enforcement preventing a callback from being called multiple times — both problems that Promises were designed to solve.
+
 ### Promises
 
 #### Concept
@@ -1970,6 +2033,9 @@ Promise.any([rejectAll...])
 
 **Why is the missing `return` in `.then` such a common bug?**
 No runtime error — the chain continues with `undefined`. Nothing tells you data was lost. Always check: does every `.then` that starts an async operation have an explicit `return`?
+
+#### In your words
+A Promise is a placeholder for a value that isn't available yet — once it settles it stays that way, which solves the "called multiple times" problem that callbacks had. `.then` returns a new Promise, and what the next `.then` receives depends on what you return: a plain value is wrapped and passed forward, returning a Promise causes the chain to wait for it, and returning nothing silently passes `undefined` — the most common bug. The four combinators handle different scenarios: `all` for requiring every result, `allSettled` for inspecting all without failing fast, `race` for the first to settle, and `any` for the first to succeed.
 
 ---
 
@@ -2093,6 +2159,9 @@ When there's no try/catch wrapping the return. Without a catch, both let the rej
 **Why can't you use `await` inside `.forEach`?**
 `.forEach` doesn't await the returned Promises from the async callbacks. It fires all callbacks and moves on. Use `for...of` to await sequentially, or `Promise.all` to await in parallel.
 
+#### In your words
+async/await is syntactic sugar over Promises that lets async code read like synchronous code. An async function always returns a Promise — returning a plain value resolves it, throwing rejects it, and returning a Promise causes adoption where the outer Promise mirrors the returned Promise's state. The critical gotcha is `return` versus `return await` inside a try/catch: without `await`, the rejection escapes via adoption before the catch block can see it, so the catch is useless — adding `await` surfaces the rejection as a throw inside the try, where the catch can handle it.
+
 ---
 
 ### Event Loop
@@ -2162,3 +2231,6 @@ The timeout callback lands in the macrotask queue. Microtasks always drain compl
 
 **What's the difference between `queueMicrotask` and `Promise.resolve().then()`?**
 Functionally identical position in the queue. `queueMicrotask` is more direct — no Promise object created, no return value. Use it when you want to defer work to the microtask queue without the overhead of a Promise.
+
+#### In your words
+JavaScript is single-threaded — one call stack, one thing at a time. The event loop's job is to move callbacks from queues onto the call stack once it's empty. There are two queues with different priorities: the microtask queue — where Promise callbacks and `await` resumptions land — drains completely between each macrotask, which holds `setTimeout` and I/O callbacks. This means `Promise.resolve().then(fn)` always runs before `setTimeout(fn, 0)` even with a zero delay, and async functions run synchronously up to their first `await` — they don't get deferred to the microtask queue until they yield.
